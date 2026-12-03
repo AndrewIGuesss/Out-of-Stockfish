@@ -56,6 +56,8 @@ public class Game
     
     private static boolean whiteBotToggle = false;
     private static boolean blackBotToggle = false;
+
+    public static List<String> PGNBotStats = new ArrayList<>();
     public static void main(String[] args)
     {
         Scanner reader = new Scanner(System.in);
@@ -150,6 +152,22 @@ public class Game
         gameLoop: while (true)
         {
             if (!Settings.highlightPreviousMove) previousMove = null;
+
+            if (Settings.saveBotStatsDepth && Settings.saveBotStatsTime)
+            {
+                if (botPlayedLastMove) PGNBotStats.add("{" + Bot.depthReached + "|" + botMoveTimeMs + "}");
+                else PGNBotStats.add("");
+            }
+            else if (Settings.saveBotStatsDepth)
+            {
+                if (botPlayedLastMove) PGNBotStats.add("{" + Bot.depthReached + "}");
+                else PGNBotStats.add("");
+            }
+            else if (Settings.saveBotStatsTime)
+            {
+                if (botPlayedLastMove) PGNBotStats.add("{" + Integer.toString(botMoveTimeMs) + "}");
+                else PGNBotStats.add("");
+            }
 
             // clear console if no error
             if (error) error = false;
@@ -794,6 +812,15 @@ public class Game
         inCheck = Moves.inCheck(board, board.getKingLoc(whiteTurn), whiteTurn);
     }
 
+    public static void recordBotStats()
+    {
+        if (!botPlayedLastMove) PGNBotStats.add("");
+        else if (Settings.saveBotStatsDepth && Settings.saveBotStatsTime) PGNBotStats.add("{" + Bot.depthReached + "|" + botMoveTimeMs + "}");
+        else if (Settings.saveBotStatsDepth) PGNBotStats.add("{" + Bot.depthReached + "}");
+        else if (Settings.saveBotStatsTime) PGNBotStats.add("{" + botMoveTimeMs + "}");
+        else PGNBotStats.add("");
+    }
+
     public static boolean playEngineMove(Board board, boolean whiteTurn)
     {
         UI.stillThinking = true;
@@ -801,14 +828,23 @@ public class Game
 
         System.out.println("\npress enter to cancel");
         thinking.start();
+        long sharedTimeLimit = Settings.botSearchTimeLimit;
         try
         {
-            int[] botMove = Bot.bestMove(board, Settings.botMaxSearchDepth, whiteTurn);
+            int[] botMove = null;
+            if (Settings.useSideDependentControls)
+            {
+                Settings.botSearchTimeLimit = whiteTurn? Settings.whiteBotSearchTimeLimit : Settings.blackBotSearchTimeLimit;
+                if (whiteTurn) botMove = Bot.bestMove(board, Settings.whiteBotMaxSearchDepth, whiteTurn);
+                else botMove = Bot.bestMove(board, Settings.blackBotMaxSearchDepth, whiteTurn);
+            }
+            else botMove = Bot.bestMove(board, Settings.botMaxSearchDepth, whiteTurn);
             if (botMove != null) board.applyMove(Moves.SQUARES[Moves.coords(botMove[0], botMove[1])], Moves.SQUARES[Moves.coords(botMove[2], botMove[3])], false, 'q');
             else return false;
         }
         finally
         {
+            Settings.botSearchTimeLimit = sharedTimeLimit;
             if (Bot.stopThinking && (whiteBotToggle || blackBotToggle)) debugMsg = "bot stoped type 'bot' to resume"; 
             UI.stillThinking = false;
             try 
@@ -849,7 +885,8 @@ public class Game
     {
         Path filePath = Paths.get("History.txt");
         List<String> gameHistory = board.getHistory();
-        StringBuilder historySB = new StringBuilder(); Date now = new Date();
+        StringBuilder historySB = new StringBuilder(); 
+        Date now = new Date();
         SimpleDateFormat dateFormatter = new SimpleDateFormat("yyyy.MM.dd");
 
         historySB.append("[Event \"" + Settings.eventPGN + "\"]\n");
@@ -866,8 +903,16 @@ public class Game
         historySB.append("\n");
         if (blackBotToggle || whiteBotToggle) 
         {
-            historySB.append("{bot search time limit: " + Settings.botSearchTimeLimit + "}\n");
-            historySB.append("{bot max depth: " + Settings.botMaxSearchDepth + "}\n");
+            if (Settings.useSideDependentControls)
+            {
+                historySB.append("{bot search time limit: " + Settings.whiteBotSearchTimeLimit +  "|" + Settings.blackBotSearchTimeLimit + "}\n");
+                historySB.append("{bot max depth: " + Settings.whiteBotMaxSearchDepth +  "|" + Settings.blackBotMaxSearchDepth + "}\n");
+            }
+            else
+            {
+                historySB.append("{bot search time limit: " + Settings.botSearchTimeLimit + "}\n");
+                historySB.append("{bot max depth: " + Settings.botMaxSearchDepth + "}\n");
+            }
         }
         historySB.append("{game lasted for: " + convertMs(System.currentTimeMillis() - gameStartTime) + "}\n");
 
@@ -875,9 +920,10 @@ public class Game
         for (int i = 0; i < gameHistory.size(); i++)
         {
             int moveNumber = ((i + offset) / 2) + board.getMoveOffSet();
-            if ((i + offset) % 2 == 0) historySB.append(moveNumber + ". " + gameHistory.get(i) + " "); // white move
-            else if (i == 0) historySB.append(moveNumber + "... " + gameHistory.get(i) + " "); // black moved first
-            else historySB.append(gameHistory.get(i) + " "); // black move
+            String stats = (i < PGNBotStats.size())? PGNBotStats.get(i) : ""; // stats line up with the history by index
+            if ((i + offset) % 2 == 0) historySB.append(moveNumber + ". " + gameHistory.get(i) + stats + " "); // white move
+            else if (i == 0) historySB.append(moveNumber + "... " + gameHistory.get(i) + stats + " "); // black moved first
+            else historySB.append(gameHistory.get(i) + stats + " "); // black move
         }
         historySB.append(gameResult + "\n");
         try 

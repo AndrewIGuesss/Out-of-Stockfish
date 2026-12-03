@@ -10,6 +10,8 @@ public class Settings
     public static String eventPGN = "bot test";
     public static boolean restartTimerOnBotGame = true;
     public static boolean addSavedFenInHistory = true;
+    public static boolean saveBotStatsDepth = true;
+    public static boolean saveBotStatsTime = true;
 
     // start options
     public static boolean useCustomStartOptions = true;
@@ -46,7 +48,14 @@ public class Settings
         public static boolean showPieceLegalMoves = false;
 
     // bot controls
-    public static long botSearchTimeLimit = 60000;
-    public static int botMaxSearchDepth = 99;
+    public static long botSearchTimeLimit = 30000;
+    public static int botMaxSearchDepth = 30;
+
+    public static boolean useSideDependentControls = false;
+
+    public static long whiteBotSearchTimeLimit = 5000;
+    public static int whiteBotMaxSearchDepth = 15;
     
+    public static long blackBotSearchTimeLimit = 1000;
+    public static int blackBotMaxSearchDepth = 15;
 }

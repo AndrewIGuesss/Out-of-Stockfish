@@ -36,7 +36,7 @@ public class Bot
     private static final int LMP_MULTIPLIER = 4;
     private static final int LMP_BASE = 12; 
     
-    private static final int RFP_CENTIPAWNS_PER_DEPTH = 90;
+    private static final int RFP_CENTIPAWNS_PER_DEPTH = 110;
     private static final int RFP_MAX_DEPTH = 6;
 
     private static final int FP_MAX_DEPTH = 3;
@@ -608,7 +608,12 @@ public class Bot
         // reset search state (stop flag, time limit, killers, history)
         stopThinking = false;
 
-        deadline = System.currentTimeMillis() + Settings.botSearchTimeLimit;
+        if (Settings.useSideDependentControls)
+        {
+            if (whiteTurn) deadline = System.currentTimeMillis() + Settings.whiteBotSearchTimeLimit;
+            else deadline = System.currentTimeMillis() + Settings.blackBotSearchTimeLimit;
+        }
+        else deadline = System.currentTimeMillis() + Settings.botSearchTimeLimit;
         timeCanBeUp = false;
         timeUp = false;
         killerMoves = new int[MAX_PLY][KILLER_SLOTS];
@@ -795,6 +800,11 @@ public class Bot
             bestScore = bestScoreSoFar;
             depthReached++;
 
+            if (Math.abs(bestScore) > MATE - 1000)
+            {
+                int pliesTillMate = MATE - Math.abs(bestScoreSoFar);
+                if (depth >= pliesTillMate + 2) break;
+            }
             if (System.currentTimeMillis() - startTime >= softTimeLimit) break;
         }
         
