@@ -28,6 +28,7 @@ public class Settings
         public static boolean showBotDebugMenu = true;
 
         public static boolean showBotRootScores = false;
+        public static boolean exactRootScores = true; // true = exact root score (slower)
         public static boolean showBotPV = true;
         public static boolean showBotTimeLimit = false;
         public static boolean showBotMoveTime = true;
@@ -48,8 +49,8 @@ public class Settings
         public static boolean showPieceLegalMoves = false;
 
     // bot controls
-    public static long botSearchTimeLimit = 30000;
-    public static int botMaxSearchDepth = 30;
+    public static long botSearchTimeLimit = 10000;
+    public static int botMaxSearchDepth = 99;
 
     public static boolean useSideDependentControls = false;
 

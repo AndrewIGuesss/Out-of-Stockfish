@@ -47,7 +47,6 @@ public class Bot
     private static final int WINDOW = 35;
     public static String pv;
     public static String rootScores = "";
-    public static boolean exactRootScores = false; // true = exact root score (slower)
 
     public static int movesAnalysed = 0;
     public static int quiescenceMovesAnalysed = 0;
@@ -608,12 +607,8 @@ public class Bot
         // reset search state (stop flag, time limit, killers, history)
         stopThinking = false;
 
-        if (Settings.useSideDependentControls)
-        {
-            if (whiteTurn) deadline = System.currentTimeMillis() + Settings.whiteBotSearchTimeLimit;
-            else deadline = System.currentTimeMillis() + Settings.blackBotSearchTimeLimit;
-        }
-        else deadline = System.currentTimeMillis() + Settings.botSearchTimeLimit;
+        // the game UI picks the white / black limit before calling, UCI sets this from the clock
+        deadline = System.currentTimeMillis() + Settings.botSearchTimeLimit;
         timeCanBeUp = false;
         timeUp = false;
         killerMoves = new int[MAX_PLY][KILLER_SLOTS];
@@ -643,9 +638,34 @@ public class Bot
 
         long startTime = System.currentTimeMillis();
 
-        // root move generation + ordering
+        // root move generation + forced move checker
         int[] moves = new int[Moves.MAX_MOVES];
         int moveCount = Moves.pseudoMoves(board, whiteTurn, moves);
+        int lastlegalMove = 0;
+        boolean forced = true;
+
+        for (int i = 0; i < moveCount; i++)
+        {
+            int move = moves[i];
+            Undo u = board.makeMove(Moves.coordsStart(move), Moves.coordsEnd(move), 'Q');
+            
+            if (!Moves.inCheck(board, board.getKingLoc(whiteTurn), whiteTurn)) 
+            {
+                board.unMakeMove(Moves.coordsStart(move), Moves.coordsEnd(move), u);
+                if (lastlegalMove != 0) 
+                {
+                    forced = false;
+                    break;
+                }
+                lastlegalMove = move;
+            }
+            else board.unMakeMove(Moves.coordsStart(move), Moves.coordsEnd(move), u);
+        }
+        if (forced)
+        {
+            if (lastlegalMove == 0) return null;
+            else return Moves.coordsStartEnd(lastlegalMove);
+        }
 
         // alpha - the best score we've already found
         // beta - the score where the opponent would never allow this position
@@ -681,7 +701,7 @@ public class Bot
         // iterative deepening
         for (int depth = 1; depth <= maxDepth; depth++)
         {
-            if (depth < 4 || Math.abs(previousScore) >= MATE - 1000 || exactRootScores)
+            if (depth < 4 || Math.abs(previousScore) >= MATE - 1000 || Settings.exactRootScores)
             {
                 alpha = -INFINITY;
                 beta = INFINITY;
@@ -726,13 +746,13 @@ public class Bot
 
                     // root scores display
                     depthScores.append(Board.convertMove(start) + Board.convertMove(end));
-                    depthScores.append((!exactRootScores && score <= alpha && bestMoveSoFar != move)? " <= " : " = ");
+                    depthScores.append((!Settings.exactRootScores && score <= alpha && bestMoveSoFar != move)? " <= " : " = ");
                     depthScores.append(score / 100.0 + "\n");
 
                     if (score > bestScoreSoFar) 
                     {
                         bestScoreSoFar = score; bestMoveSoFar = move;
-                        if (!exactRootScores) alpha = Math.max(alpha, score);
+                        if (!Settings.exactRootScores) alpha = Math.max(alpha, score);
                     }
                     if (score >= beta) break roots;
                 }

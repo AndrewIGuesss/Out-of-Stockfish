@@ -23,7 +23,7 @@ public class zzBench
         };
 
         Settings.botSearchTimeLimit = 99999999;
-        Bot.exactRootScores = false;
+        Settings.exactRootScores = false;
         long totalNodes = 0;
         long totalSearchNodes = 0; // every depth of every position, for NPS
         long totalTimeNanos = 0;

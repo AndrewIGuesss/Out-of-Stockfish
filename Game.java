@@ -57,7 +57,7 @@ public class Game
     private static boolean whiteBotToggle = false;
     private static boolean blackBotToggle = false;
 
-    public static List<String> PGNBotStats = new ArrayList<>();
+    public static List<String> PGNBotStats = new ArrayList<>(); // one entry per move in the history
     public static void main(String[] args)
     {
         Scanner reader = new Scanner(System.in);
@@ -152,22 +152,6 @@ public class Game
         gameLoop: while (true)
         {
             if (!Settings.highlightPreviousMove) previousMove = null;
-
-            if (Settings.saveBotStatsDepth && Settings.saveBotStatsTime)
-            {
-                if (botPlayedLastMove) PGNBotStats.add("{" + Bot.depthReached + "|" + botMoveTimeMs + "}");
-                else PGNBotStats.add("");
-            }
-            else if (Settings.saveBotStatsDepth)
-            {
-                if (botPlayedLastMove) PGNBotStats.add("{" + Bot.depthReached + "}");
-                else PGNBotStats.add("");
-            }
-            else if (Settings.saveBotStatsTime)
-            {
-                if (botPlayedLastMove) PGNBotStats.add("{" + Integer.toString(botMoveTimeMs) + "}");
-                else PGNBotStats.add("");
-            }
 
             // clear console if no error
             if (error) error = false;
@@ -701,9 +685,9 @@ public class Game
                 previousMove[piece[0]][piece[1]] = true;
             }
 
-            afterAMove("move", board);
-            // reset bot values to default / unreachable values
+            // reset bot values / unreachable values
             botPlayedLastMove = false;
+            afterAMove("move", board);
         }
     }
 
@@ -754,6 +738,7 @@ public class Game
         {
             case "move":
             {
+                recordBotStats();
                 whiteTurn = !whiteTurn;
                 setUp = false;
                 break;
@@ -767,6 +752,7 @@ public class Game
                 board.setEnPassantSquare(null);
                 importedFEN = board.makeFEN(whiteTurn);
                 repetition.clear();
+                PGNBotStats.clear();
                 break;
             }
             case "clear":
@@ -779,6 +765,7 @@ public class Game
                 importedFEN = board.makeFEN(whiteTurn);
                 previousMove = null;
                 repetition.clear();
+                PGNBotStats.clear();
                 setUp = true;
                 break;
             }
@@ -788,6 +775,7 @@ public class Game
                 previousMove = null;
                 TTEntry.clear();
                 repetition.clear();
+                PGNBotStats.clear();
                 setUp = false;
                 break;
             }
@@ -797,6 +785,7 @@ public class Game
                 TTEntry.clear();
                 board.updateCastlingRights();
                 repetition.clear();
+                PGNBotStats.clear();
                 Game.board = board;
                 setUp = false;
                 break;
@@ -812,6 +801,7 @@ public class Game
         inCheck = Moves.inCheck(board, board.getKingLoc(whiteTurn), whiteTurn);
     }
 
+    // adds one pgn comment for the move that was just played (empty for player moves)
     public static void recordBotStats()
     {
         if (!botPlayedLastMove) PGNBotStats.add("");
@@ -828,7 +818,7 @@ public class Game
 
         System.out.println("\npress enter to cancel");
         thinking.start();
-        long sharedTimeLimit = Settings.botSearchTimeLimit;
+        long sharedTimeLimit = Settings.botSearchTimeLimit; // bestMove reads this, put it back after
         try
         {
             int[] botMove = null;
