@@ -13,6 +13,9 @@ public class Eval
     // rows attacked by each color's pawns, per file (same padding / bit layout as above)
     private static int[] pawnAttackPrecompBlack = new int[10];
     private static int[] pawnAttackPrecompWhite = new int[10];
+    // king zone for each king: [0] min row, [1] max row, [2] min col, [3] max col
+    public static int whiteKingZone[] = new int[4];
+    public static int blackKingZone[] = new int[4];
 
     // piece precomp
     //public static long piecePrecomp;
@@ -23,8 +26,15 @@ public class Eval
     private static boolean recordBreakDown = false;
 
     // threat non pawn count
-    // index 0 - hits rook / index 1 - hits queen
-    public static int[] threats = {0, 0};
+    // index 0 - hits rook / index 1 - hits queen / index 2 - hits king
+    public static int[] threats = {0, 0, 0};
+    // king attack counts, white = white pieces attacking the black king, black = black pieces attacking the white king
+    public static int whiteAttackers = 0;
+    public static int whiteAttackUnits = 0;
+    public static int blackAttackers = 0;
+    public static int blackAttackUnits = 0;
+    public static boolean whiteHasQueen = false;
+    public static boolean blackHasQueen = false;
 
     //indiv piece bonuses
     // piece square tables from whites view (row 0 is rank 8), black uses row 7 - row
@@ -182,8 +192,17 @@ public class Eval
         // king safety
         params[Param.KING_SHIELD.offset()] = 3;            // edge file 
         params[Param.KING_SHIELD.offset() + 1] = 8;        // shield pawn
-        params[Param.KING_OPEN_FILE.offset()] = -13;        // half open
-        params[Param.KING_OPEN_FILE.offset() + 1] = -40;    // open
+        params[Param.KING_OPEN_FILE.offset()] = -13;       // half open
+        params[Param.KING_OPEN_FILE.offset() + 1] = -40;   // open
+
+        // king attack, weight per attacking piece: N, B, R, Q
+        int[] kingAttackWeight = {2, 1, 3, 2};
+        for (int i = 0; i < kingAttackWeight.length; i++) params[Param.KING_ATTACK_WEIGHT.offset() + i] = kingAttackWeight[i];
+
+        // king danger by total attack units (index = min(units, 9)), only used with 2+ attackers
+        int[] kingDanger = {0, 0, 12, 12, 25, 41, 75, 108, 140, 181}; // tuned, 3 and 8 smoothed so it never goes down
+        for (int i = 0; i < kingDanger.length; i++) params[Param.KING_DANGER.offset() + i] = kingDanger[i];
+
         params[Param.CASTLING_RIGHTS.offset()] = -35;
 
         // threats
@@ -260,7 +279,6 @@ public class Eval
                     pawnAttackPrecompBlack[fileIndex(col) + 1] |= (1 << (row + 1));
                     pawnAttackPrecompBlack[fileIndex(col) - 1] |= (1 << (row + 1));
                 }
-                
             }
         }
 
@@ -278,12 +296,28 @@ public class Eval
         int[] whiteKingLoc = board.getWhiteKingLoc();
         int[] blackKingLoc = board.getBlackKingLoc();
 
+        whiteKingZone[0] = Math.max(whiteKingLoc[0] - 2, 0);
+        whiteKingZone[1] = Math.min(whiteKingLoc[0] + 1, 7);
+        whiteKingZone[2] = Math.max(whiteKingLoc[1] - 1, 0);
+        whiteKingZone[3] = Math.min(whiteKingLoc[1] + 1, 7);
+
+        blackKingZone[0] = Math.max(blackKingLoc[0] - 1, 0);
+        blackKingZone[1] = Math.min(blackKingLoc[0] + 2, 7);
+        blackKingZone[2] = Math.max(blackKingLoc[1] - 1, 0);
+        blackKingZone[3] = Math.min(blackKingLoc[1] + 1, 7);
+
         int whiteMinorPiecesHome = 0;
         int blackMinorPiecesHome = 0;
         boolean whiteQueenMoved = false;
         boolean blackQueenMoved = false;
 
         phase = 0;
+        whiteAttackers = 0;
+        whiteAttackUnits = 0;
+        blackAttackers = 0;
+        blackAttackUnits = 0;
+        whiteHasQueen = false;
+        blackHasQueen = false;
 
         recordBreakDown = breakDown;
         if (recordBreakDown) evalBreakDown = new int[EvalTerm.SIZE][2][2];
@@ -362,6 +396,12 @@ public class Eval
                         int mobility = Moves.mobilityCount(board, row, col, Moves.KNIGHT_R, Moves.KNIGHT_C, Piece.EMPTY, false, threats) * params[Param.KNIGHT_MOBILITY.offset()];
                         centipawns += term(mobility, isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.BOTH);
                         
+                        if (threats[2] != 0) 
+                        {
+                            if (isWhite) { whiteAttackers++; whiteAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset()]; }
+                            else { blackAttackers++; blackAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset()]; }
+                        }
+
                         int threatened = 0;
                         int[] enemyPawnAttack = isWhite? pawnAttackPrecompBlack : pawnAttackPrecompWhite;
                         if ((enemyPawnAttack[fileIndex(col)] & (1 << row)) != 0) threatened -= params[Param.THREAT_BY_PAWN.offset()];
@@ -381,6 +421,12 @@ public class Eval
                         int mobility = Moves.mobilityCount(board, row, col, Moves.DIAG_R, Moves.DIAG_C, Piece.EMPTY, true, threats) * params[Param.BISHOP_MOBILITY.offset()];
                         centipawns += term(mobility, isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.BOTH);
                         
+                        if (threats[2] != 0) 
+                        {
+                            if (isWhite) { whiteAttackers++; whiteAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 1]; }
+                            else { blackAttackers++; blackAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 1]; }
+                        }
+
                         int threatened = 0;
                         int[] enemyPawnAttack = isWhite? pawnAttackPrecompBlack : pawnAttackPrecompWhite;
                         if ((enemyPawnAttack[fileIndex(col)] & (1 << row)) != 0) threatened -= params[Param.THREAT_BY_PAWN.offset() + 1];
@@ -429,6 +475,12 @@ public class Eval
                         int mobility = Moves.mobilityCount(board, row, col, Moves.STRAIGHT_R, Moves.STRAIGHT_C, isWhite? Piece.W_ROOK : Piece.B_ROOK, true, threats);
                         midGameScore += term(mobility * params[Param.ROOK_MOBILITY_MG.offset()], isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.MID) * sideMulti;
                         endGameScore += term(mobility * params[Param.ROOK_MOBILITY_EG.offset()], isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.END) * sideMulti;
+
+                        if (threats[2] != 0) 
+                        {
+                            if (isWhite) { whiteAttackers++; whiteAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 2]; }
+                            else { blackAttackers++; blackAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 2]; }
+                        }
 
                         int threatened = 0;
                         int[] enemyPawnAttack = isWhite? pawnAttackPrecompBlack : pawnAttackPrecompWhite;
@@ -503,20 +555,29 @@ public class Eval
                     {
                         centipawns += term(params[Param.QUEEN_PST.offset() + (Moves.coords(tableRow, col))], isWhite, EvalTerm.PIECE_SQUARES.ordinal(), GamePhase.BOTH);
                         
-                        int mobility = Moves.mobilityCount(board, row, col, Moves.QUEEN_R, Moves.QUEEN_C, Piece.EMPTY, true, null);
+                        int mobility = Moves.mobilityCount(board, row, col, Moves.QUEEN_R, Moves.QUEEN_C, Piece.EMPTY, true, threats);
                         midGameScore += term(mobility * params[Param.QUEEN_MOBILITY_MG.offset()], isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.MID) * sideMulti;
                         endGameScore += term(mobility * params[Param.QUEEN_MOBILITY_EG.offset()], isWhite, EvalTerm.PIECE_MOBILITY.ordinal(), GamePhase.END) * sideMulti;
                         
+                        if (threats[2] != 0) 
+                        {
+                            if (isWhite) { whiteAttackers++; whiteAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 3]; }
+                            else { blackAttackers++; blackAttackUnits += params[Param.KING_ATTACK_WEIGHT.offset() + 3]; }
+                        }
+
                         int threatened = 0;
                         int[] enemyPawnAttack = isWhite? pawnAttackPrecompBlack : pawnAttackPrecompWhite;
                         if ((enemyPawnAttack[fileIndex(col)] & (1 << row)) != 0) threatened -= params[Param.THREAT_BY_PAWN.offset() + 3];
                         centipawns += term(threatened, isWhite, EvalTerm.PIECE_THREATS.ordinal(), GamePhase.BOTH);
 
                         phase += 4;
+                        if (isWhite) whiteHasQueen = true;
+                        else blackHasQueen = true;
 
                              if ((row != 7 || col != 3) && isWhite) whiteQueenMoved = true;
                         else if ((row != 0 || col != 3) && !isWhite) blackQueenMoved = true;
                     }
+
                     centipawns *= sideMulti;
 
                     midGameScore += centipawns;
@@ -614,6 +675,16 @@ public class Eval
         int kingLocBonus = 0;
         kingLocBonus += params[Param.KING_PST_MG.offset() + (isWhite? kingLoc[0] : 7 - kingLoc[0]) * 8 + kingLoc[1]];
         
+        // king attack
+        int enemyAttackers = isWhite? blackAttackers : whiteAttackers;
+        int enemyAttackUnits = isWhite? blackAttackUnits : whiteAttackUnits;
+        boolean enemyHasQueen = isWhite? blackHasQueen : whiteHasQueen;
+        int kingAttackPenalty = 0;
+        if (enemyAttackers >= 2 && enemyHasQueen)
+        {
+            kingAttackPenalty -= params[Param.KING_DANGER.offset() + Math.min(enemyAttackUnits, 9)];
+        }
+
         // cant castle penalty
         int castlingRightsPenalty = 0;
         if (isWhite) { if (!board.whiteCastled && (!board.whiteCanCastleLong && !board.whiteCanCastleShort)) castlingRightsPenalty = params[Param.CASTLING_RIGHTS.offset()]; } 
@@ -623,7 +694,8 @@ public class Eval
                     term(pawnSheildBonus, isWhite, EvalTerm.KING_SHIELD.ordinal(), GamePhase.MID) + 
                     term(openFilePenalty, isWhite, EvalTerm.KING_OPEN_FILES.ordinal(), GamePhase.MID) + 
                     term(kingLocBonus, isWhite, EvalTerm.KING_SQUARE.ordinal(), GamePhase.MID) +
-                    term(castlingRightsPenalty, isWhite, EvalTerm.CASTLING_RIGHTS.ordinal(), GamePhase.MID);
+                    term(castlingRightsPenalty, isWhite, EvalTerm.CASTLING_RIGHTS.ordinal(), GamePhase.MID) +
+                    term(kingAttackPenalty, isWhite, EvalTerm.KING_ATTACK.ordinal(), GamePhase.MID);
         
         return safetyBonus * sideMulti;
     }

@@ -403,6 +403,7 @@ public class Moves
         
         int mobility = 0;
         boolean isWhite = board.getPiece(row, col).isWhite();
+        int[] zone = isWhite? Eval.blackKingZone : Eval.whiteKingZone; // enemy king zone: min row, max row, min col, max col
 
         int counter = 0;
         for (int i = 0; i < rDir.length; i++)
@@ -415,6 +416,10 @@ public class Moves
                 if (!board.inBounds(row + (counter * rDir[i]), col + (counter * cDir[i]))) continue;
                 Piece scanPiece = board.getPiece(row + (counter * rDir[i]), col + (counter * cDir[i]));
 
+                int zoneRow = row + (counter * rDir[i]);
+                int zoneCol = col + (counter * cDir[i]);
+                if (threatCounter != null && zoneRow >= zone[0] && zoneRow <= zone[1] && zoneCol >= zone[2] && zoneCol <= zone[3]) threatCounter[2]++;
+                
                 if (scanPiece.isOccupied() && scanPiece != skipPiece)
                 {
                     if (scanPiece.isWhite() != isWhite) 
@@ -446,6 +451,10 @@ public class Moves
                 for (counter = 1; counter <= steps; counter++)
                 {
                     Piece scanPiece = board.getPiece(row + (counter * rDir[i]), col + (counter * cDir[i]));
+
+                    int zoneRow = row + (counter * rDir[i]);
+                    int zoneCol = col + (counter * cDir[i]);
+                    if (threatCounter != null && zoneRow >= zone[0] && zoneRow <= zone[1] && zoneCol >= zone[2] && zoneCol <= zone[3]) threatCounter[2]++;
 
                     if (scanPiece.isOccupied() && scanPiece != skipPiece)
                     {

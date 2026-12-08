@@ -17,6 +17,7 @@ public enum EvalTerm
     KING_OPEN_FILES("open king"),
     KING_SQUARE ("king square"), 
     CASTLING_RIGHTS("castling rights"), 
+    KING_ATTACK("king attack"), 
     ENDGAME_KING("endgame king"), 
     MOP_UP("mop up");
 
