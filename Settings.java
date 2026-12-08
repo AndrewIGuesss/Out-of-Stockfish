@@ -28,7 +28,7 @@ public class Settings
         public static boolean showBotDebugMenu = true;
 
         public static boolean showBotRootScores = false;
-        public static boolean exactRootScores = true; // true = exact root score (slower)
+        public static boolean exactRootScores = false; // true = exact root score (slower)
         public static boolean showBotPV = true;
         public static boolean showBotTimeLimit = false;
         public static boolean showBotMoveTime = true;
