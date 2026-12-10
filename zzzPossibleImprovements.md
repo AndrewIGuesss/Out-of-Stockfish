@@ -64,7 +64,6 @@ Rough estimates only. Real numbers vary a lot by engine and position.
 
 # What to SPRT first
 Suggested order, most testable first:
-1.  Repetition fix, SPRT [−5, 0]. A clear correctness bug, and the change is small and low-risk.
 2.  Time management: stop starting new iterations past about half the soft limit. SPRT [0, 10] at your usual 10+0.1, since it touches every move.
 3.  Passed-pawn king proximity (endgame only), Texel-tuned first, then SPRT [0, 10]. A standard term, with thin evidence here.
 4.  King-safety terms scaled by the enemy queen, or a pawn-storm term, Texel-tuned first, then SPRT [0, 10]. Built on two games, so treat it as a hypothesis.

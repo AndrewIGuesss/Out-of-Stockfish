@@ -96,7 +96,7 @@ public class Bot
             long newHash = Zobrist.makeZobristHash(board, whiteTurn);
             
             if (board.timeSinceCaptureOrPawnPush >= 100) break pvLoop;
-            if (Game.repetition.getOrDefault(newHash, 0) >= 3|| hashs.contains(newHash)) break pvLoop;
+            if ((!pvMoves.isEmpty() && Game.repetition.getOrDefault(newHash, 0) >= 2) || hashs.contains(newHash)) break pvLoop;
             hashs.add(newHash);
 
             int index = (int)(newHash & (TTEntry.TT_SIZE - 1));
