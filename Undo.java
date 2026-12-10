@@ -32,7 +32,7 @@ public class Undo
         blackCanCastleShort = board.blackCanCastleShort;
 
         enPassantSquare = board.getEnPassantSquare();
-        timeSinceCaptureOrPawnPush = board.getTimeSinceCaptureOrPawnPush();
+        timeSinceCaptureOrPawnPush = board.timeSinceCaptureOrPawnPush;
 
         capture = board.getPiece(end);
         captureLoc = end;

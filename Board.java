@@ -12,7 +12,7 @@ public class Board
     private boolean blackStarted = false;
     
     // 50 move rule
-    private int timeSinceCaptureOrPawnPush;
+    public int timeSinceCaptureOrPawnPush;
 
     // debug vars
     private List<String> fakeMoves;
@@ -52,7 +52,7 @@ public class Board
                 playerBoard[row][col] = board.getPiece(row, col);
             }
         }
-        timeSinceCaptureOrPawnPush = board.getTimeSinceCaptureOrPawnPush();
+        timeSinceCaptureOrPawnPush = board.timeSinceCaptureOrPawnPush;
 
         whiteCastled = board.whiteCastled;
         whiteCanCastleLong = board.whiteCanCastleLong;
@@ -80,7 +80,6 @@ public class Board
     public List<String> getHistory() { return history; }
     public int[] getEnPassantSquare() { return enPassantSquare; }
     public boolean inBounds(int row, int col) { return row >= 0 && row < 8 && col >= 0 && col < 8;}
-    public int getTimeSinceCaptureOrPawnPush() { return timeSinceCaptureOrPawnPush; }
     public int getMoveOffSet() { return moveOffSet; }
     public int[] getBlackKingLoc() { return blackKingLoc; }
     public int[] getWhiteKingLoc() { return whiteKingLoc; }

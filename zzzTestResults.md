@@ -31,3 +31,4 @@
 | 26 | 2026-10-29 | Hot-path cleanup + PV-node fix (LMP/FP/RFP use entry window), UCI mate scores, SAN matching fix | main (moves-remake merged) | correctness + speed | 2730 | +18.85 ± 10.36 | H1 (LLR 2.96, [-5, 0]) |
 | 27 | 2026-11-17 | Rook eval: open/semi-open file, 7th rank (per pawn + enemy king on back rank), doubled-rook x-ray mobility; tuned | main (PV-node fix) | eval | 9848 | +6.95 ± 5.50 | H1 (LLR 2.99, [0, 10]) |
 | 28 | 2026-11-19 | Full Texel retune after rook eval (round 27) | main (rook eval) | eval tune | ~10000 | +3.20 ± 5.58 | stopped, LLR -0.9, leaning H0|
+| 31 | 2026-12-07 | King attack: zone hits per piece, attack units, tuned danger table (smoothed) | king-attack commit 1 (forced move, mate stop, RFP 110) | eval | 1898 | +19.06 ± 12.40 | H1 (LLR 2.99, [0, 10]) |

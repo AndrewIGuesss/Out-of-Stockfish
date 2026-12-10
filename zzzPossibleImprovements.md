@@ -17,6 +17,11 @@
 | **Mobility** | Count the squares each knight, bishop, rook and queen can reach, with separate middlegame/endgame weights. | +34 Elo (SPRT) | 2 |
 | **UCI protocol** | A standard text interface that lets the engine plug into chess GUIs and play other engines automatically. | Testing | 2 |
 | **SPRT testing** | Every change runs against the current version in fastchess until it's statistically proven better or worse. Backed by perft, mirror and make/unmake tests. | Why everything else works | 2 |
+| **Legal move generation** | Handle pins and checks during generation, instead of pseudo-legal + make + `inCheck` for every move. | 1.5-3× | 4 |
+| **Static exchange evaluation (SEE)** | Work out whether a capture sequence on a square wins or loses material, without searching. Used for ordering and pruning. | 10-30% | 3 |
+| **Time management** | Spend more time on hard moves and less on obvious ones, instead of a flat time per move. | Plays better | 2 |
+| **Automated tuning (Texel tuning)** | Tune all eval numbers automatically against thousands of game results, instead of guessing. | Plays a lot better | 3 |
+| **Allocation-free move generation** | Write moves into a reusable `int[]` list instead of building a `boolean[8][8]` per piece. | 10-30% | 3 |
 
 # What Stockfish Has That My Engine Doesn't
 
@@ -30,8 +35,6 @@ Rough estimates only. Real numbers vary a lot by engine and position.
 |---|---|---|---|
 | **Bitboards** | Store the board as twelve 64-bit `long`s (one per piece type/color) instead of a `Piece[8][8]`. Moves and attacks get calculated with bit operations. | 10-50× raw speed | 5 (basically a rewrite) |
 | **Magic bitboards** | A lookup trick for instant rook/bishop/queen attacks, built on top of bitboards. | Part of the above | 4 |
-| **Legal move generation** | Handle pins and checks during generation, instead of pseudo-legal + make + `inCheck` for every move. | 1.5-3× | 4 |
-| **Allocation-free move generation** | Write moves into a reusable `int[]` list instead of building a `boolean[8][8]` per piece. | 10-30% | 3 |
 | **Pawn structure cache** | Compute pawn structure once per pawn configuration (precomputed file masks, or a pawn hash table) instead of rescanning files for every pawn. Eval is ~73% of runtime. | 10-25% | 2 |
 | **Incremental Zobrist hashing** | Update the position hash with a couple of XORs per move, instead of looping over all 64 squares. | Small (hashing barely shows up in the profile) | 2 |
 
@@ -39,20 +42,17 @@ Rough estimates only. Real numbers vary a lot by engine and position.
 
 | Feature | What it is | Gain | Difficulty |
 |---|---|---|---|
-| **Static exchange evaluation (SEE)** | Work out whether a capture sequence on a square wins or loses material, without searching. Used for ordering and pruning. | 10-30% | 3 |
 | **Late move pruning (LMP)** | At low depth, skip late quiet moves entirely instead of just reducing them. | 10-25% | 1 |
 | **LMR reduction table** | Reduce by `log(depth)·log(moveNumber)` instead of a fixed amount. | 10-30% | 2 |
 | **Counter-move + continuation history** | Smarter quiet-move ordering on top of killers and history. | 5-20% combined | 2 |
 | **Singular extensions** | Search deeper when one move is way better than all the others. | Plays better | 4 |
 | **Lazy SMP** | Multiple threads sharing the transposition table. | 1.5-3× | 4 |
-| **Time management** | Spend more time on hard moves and less on obvious ones, instead of a flat time per move. | Plays better | 2 |
 
 ## Evaluation (judging positions better)
 
 | Feature | What it is | Gain | Difficulty |
 |---|---|---|---|
 | **NNUE** | A small neural network replaces the hand-written eval, efficiently updated each move. Stockfish's biggest jump in recent years. | Huge (hundreds of Elo) | 5 (needs training data and a training setup) |
-| **Automated tuning (Texel tuning)** | Tune all eval numbers automatically against thousands of game results, instead of guessing. | Plays a lot better | 3 |
 | **More eval terms** | Threats, outposts, passed pawn extras (king distance, free path), king attack zones, space. | Plays better | 2 each |
 
 ## Other
@@ -61,3 +61,10 @@ Rough estimates only. Real numbers vary a lot by engine and position.
 |---|---|---|---|
 | **Endgame tablebases** | Precomputed perfect play for positions with 7 or fewer pieces. | Perfect endgames | 3 |
 | **Massive testing** | Distributed testing over hundreds of thousands of games (Stockfish's Fishtest), instead of one PC. | Finds tiny gains | 4 |
+
+# What to SPRT first
+Suggested order, most testable first:
+1.  Repetition fix, SPRT [−5, 0]. A clear correctness bug, and the change is small and low-risk.
+2.  Time management: stop starting new iterations past about half the soft limit. SPRT [0, 10] at your usual 10+0.1, since it touches every move.
+3.  Passed-pawn king proximity (endgame only), Texel-tuned first, then SPRT [0, 10]. A standard term, with thin evidence here.
+4.  King-safety terms scaled by the enemy queen, or a pawn-storm term, Texel-tuned first, then SPRT [0, 10]. Built on two games, so treat it as a hypothesis.

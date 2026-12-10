@@ -94,6 +94,8 @@ public class UCI
             uciBoard.applyMove(start, end, true, promotionPiece);
             whiteTurn = !whiteTurn;
 
+            if (uciBoard.timeSinceCaptureOrPawnPush == 0) Game.repetition.clear();
+
             zobristHash = Zobrist.makeZobristHash(uciBoard, whiteTurn);
             Game.repetition.merge(zobristHash, 1, Integer::sum);
         }

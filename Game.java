@@ -152,6 +152,8 @@ public class Game
         gameLoop: while (true)
         {
             if (!Settings.highlightPreviousMove) previousMove = null;
+            
+            if (board.timeSinceCaptureOrPawnPush == 0) repetition.clear(); 
 
             // clear console if no error
             if (error) error = false;
@@ -722,7 +724,7 @@ public class Game
             return "The game has ended in a draw by repetition!";
         }
         // 50 move rule
-        if (board.getTimeSinceCaptureOrPawnPush() >= 100 )
+        if (board.timeSinceCaptureOrPawnPush >= 100 )
         {
             gameResult = "1/2-1/2";
             return "The game has ended in a draw by the 50 move rule!";

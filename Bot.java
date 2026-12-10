@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 public class Bot 
 {
@@ -94,8 +95,8 @@ public class Bot
         {
             long newHash = Zobrist.makeZobristHash(board, whiteTurn);
             
-            if (board.getTimeSinceCaptureOrPawnPush() >= 100) break pvLoop;
-            if (Game.repetition.containsKey(newHash) || hashs.contains(newHash)) break pvLoop;
+            if (board.timeSinceCaptureOrPawnPush >= 100) break pvLoop;
+            if (Game.repetition.getOrDefault(newHash, 0) >= 3|| hashs.contains(newHash)) break pvLoop;
             hashs.add(newHash);
 
             int index = (int)(newHash & (TTEntry.TT_SIZE - 1));
@@ -327,7 +328,7 @@ public class Bot
         boolean pvNode = beta - alpha != 1;
 
         // 50 move rule
-        if (board.getTimeSinceCaptureOrPawnPush() >= 100) return 0;
+        if (board.timeSinceCaptureOrPawnPush >= 100) return 0;
 
         if (Board.isInsufficientMaterial(board)) return 0;
         
@@ -622,12 +623,24 @@ public class Bot
             }
         }
 
-        posKeys = new long[Game.repetition.size()];
-        int counter = 0;
-        for (long key : Game.repetition.keySet())
+        int arraySize = 0;
+        for (Map.Entry<Long, Integer> e : Game.repetition.entrySet())
         {
-            posKeys[counter] = key;
-            counter++;
+            if (e.getValue() >= 2)
+            {
+                arraySize++;
+            }
+        }
+
+        posKeys = new long[arraySize];
+        int counter = 0;
+        for (Map.Entry<Long, Integer> e : Game.repetition.entrySet())
+        {
+            if (e.getValue() >= 2)
+            {
+                posKeys[counter] = e.getKey();
+                counter++;
+            }
         }
 
         // stats
