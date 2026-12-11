@@ -102,7 +102,7 @@ public class Bot
             int index = (int)(newHash & (TTEntry.TT_SIZE - 1));
 
 
-            if (TTEntry.keys[index] == 0 || TTEntry.keys[index] != newHash) break pvLoop;
+            if (TTEntry.flags[index] == 0 || TTEntry.keys[index] != newHash) break pvLoop;
 
             int ttMove = TTEntry.moves[index];
 
