@@ -2,7 +2,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Arrays;
 
-// Bench: 161935
+// Bench: 161935 | 3700ms
 public class zTests 
 {
     private static boolean runAll = false;

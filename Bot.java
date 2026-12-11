@@ -100,11 +100,11 @@ public class Bot
             hashs.add(newHash);
 
             int index = (int)(newHash & (TTEntry.TT_SIZE - 1));
-            TTEntry entry = TTEntry.ttTable[index];
 
-            if (entry == null || entry.key() != newHash) break pvLoop;
 
-            int ttMove = entry.bestmove();
+            if (TTEntry.keys[index] == 0 || TTEntry.keys[index] != newHash) break pvLoop;
+
+            int ttMove = TTEntry.moves[index];
 
             if (ttMove == 0) break pvLoop;
             
@@ -367,16 +367,15 @@ public class Bot
         // transposition table
         int ttMove = Moves.NO_MOVE;
         int index = (int)(currKey & (TTEntry.TT_SIZE - 1));
-        TTEntry entry = TTEntry.ttTable[index];
-        if (entry != null && entry.key() == currKey)
+        if (TTEntry.flags[index] != 0 && TTEntry.keys[index] == currKey)
         {
-            ttMove = entry.bestmove();
-            if (entry.depth() >= maxDepth)
+            ttMove = TTEntry.moves[index];
+            if (TTEntry.depths[index] >= maxDepth)
             {
-                int ttScore = entry.score();
+                int ttScore = TTEntry.scores[index];
                 if (ttScore > MATE - 1000) ttScore -= ply;
                 if (ttScore < -(MATE - 1000)) ttScore += ply;
-                switch (entry.flag()) 
+                switch (TTEntry.flags[index]) 
                 {
                     case TTEntry.EXACT: return ttScore;
                     case TTEntry.LOWER: 
@@ -578,7 +577,7 @@ public class Bot
         // TT save (mate scores made relative to this node)
         if (!timeUp && validMoves > 0)
         {
-            int flag;
+            byte flag;
             if (best <= originalAlpha) flag = TTEntry.UPPER;
             else if (best >= beta) flag = TTEntry.LOWER;
             else flag = TTEntry.EXACT;
@@ -588,7 +587,11 @@ public class Bot
             else if (best < -(MATE - 1000)) storedScore = best - ply;
             else storedScore = best;
 
-            TTEntry.ttTable[index] = new TTEntry(currKey, maxDepth, storedScore, flag, bestMoveHere);
+            TTEntry.keys[index] = currKey;
+            TTEntry.depths[index] = maxDepth;
+            TTEntry.scores[index] = storedScore;
+            TTEntry.flags[index] = flag;
+            TTEntry.moves[index] = bestMoveHere;
         }
 
         // checkmate / stalemate
