@@ -15,9 +15,10 @@ public enum Param
     KING_PST_EG(64, true),
 
     // pawn structure
-    PASSED_PAWN(8, true),   // {0, 3, 8, 29, 60, 124, 126, 0}
-    DOUBLED_PAWN(1, true),  // 10
-    ISOLATED_PAWN(1, true), // 11
+    PASSED_PAWN(8, true),            // {0, 6, 8, 25, 61, 138, 143, 0}
+    PASSED_PAWN_KING_DIST(8, true),  // {0, 0, 1, 8, 17, 27, 29, 0}
+    DOUBLED_PAWN(1, true),           // 10
+    ISOLATED_PAWN(1, true),          // 11
 
     // mobility (per square)
     KNIGHT_MOBILITY(1, true),   // 2

@@ -44,7 +44,7 @@ public class zTuner
                             if (i < 8 || i >= 56) continue;
                         }
 
-                        if (p == Param.PASSED_PAWN)
+                        if (p == Param.PASSED_PAWN || p == Param.PASSED_PAWN_KING_DIST)
                         {
                             if (i == 0 || i == 7) continue;
                         }

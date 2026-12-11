@@ -54,12 +54,12 @@ public class Eval
     private static final int[][] PAWN_ENDGAME_TABLE = {
         //a    b    c    d    e    f    g    h
         {800, 800, 800, 800, 800, 800, 800, 800}, // 8
-        {126, 115,  85,  59,  66,  60, 105, 136}, // 7
-        { 62,  55,  26,  -6, -24,  -5,  27,  43}, // 6
-        { 36,  19,   9, -11,  -7,   1,  13,  19}, // 5
-        { 24,  16,   3,  -5,  -3,  -2,   6,   8}, // 4
-        { 11,   8,   0,   3,   6,   4,  -5,  -2}, // 3
-        { 20,   7,  16,   8,  15,   6,  -2,  -3}, // 2
+        {122, 117, 100,  81,  92,  75, 119, 149}, // 7
+        { 55,  47,  25,   6, -10,  -3,  26,  39}, // 6
+        { 36,  16,   6, -12,  -9,  -1,  10,  19}, // 5
+        { 25,  16,   2,  -7,  -4,  -2,   3,   8}, // 4
+        { 11,   8,  -1,   2,   4,   4,  -7,  -2}, // 3
+        { 20,   7,  16,   7,  14,   7,  -2,  -3}, // 2
         {  0,   0,   0,   0,   0,   0,   0,   0}  // 1
     };
 
@@ -125,14 +125,14 @@ public class Eval
 
     private static final int[][] KING_ENDGAME_TABLE = {
         //a    b    c    d    e    f    g    h
-        {-78, -32,  -5,  -8,   5,  26,  17,  -9}, // 8
-        {-11,  28,  29,  36,  37,  49,  37,  20}, // 7
-        { 12,  27,  33,  33,  34,  61,  54,  16}, // 6
-        {-12,  30,  37,  46,  42,  45,  36,   7}, // 5
-        {-17,   0,  35,  45,  45,  35,  17, -10}, // 4
-        {-22,   1,  21,  36,  36,  26,   7, -11}, // 3
-        {-42, -15,  12,  26,  25,  11, -10, -34}, // 2
-        {-75, -52, -29,  -1, -16, -10, -45, -71}  // 1
+        {-75, -32,  -4, -19,   4,  29,  11,   0}, // 8
+        {-15,  17,  15,  21,  23,  38,  25,  24}, // 7
+        {  1,  12,  13,  18,  18,  43,  42,  16}, // 6
+        {-14,  17,  19,  26,  25,  29,  27,   8}, // 5
+        {-12,  -8,  21,  29,  28,  25,  11,  -4}, // 4
+        {-15,  -1,  13,  24,  27,  19,   7,  -4}, // 3
+        {-32, -11,  10,  21,  19,  10,  -6, -24}, // 2
+        {-60, -44, -22,   7,  -9,  -2, -37, -56}  // 1
     };
 
     // fill params with the current values, same numbers as the tables and constants above
@@ -153,8 +153,10 @@ public class Eval
         copyTable(KING_ENDGAME_TABLE, Param.KING_PST_EG);
 
         // pawn structure
-        int[] passedPawn = {0, 3, 8, 29, 60, 124, 126, 0};
+        int[] passedPawn = {0, 6, 8, 25, 61, 138, 143, 0};
+        int[] passedPawnKingDist = {0, 0, 1, 8, 17, 27, 29, 0};
         for (int i = 0; i < passedPawn.length; i++) params[Param.PASSED_PAWN.offset() + i] = passedPawn[i];
+        for (int i = 0; i < passedPawnKingDist.length; i++) params[Param.PASSED_PAWN_KING_DIST.offset() + i] = passedPawnKingDist[i];
         params[Param.DOUBLED_PAWN.offset()] = 10;
         params[Param.ISOLATED_PAWN.offset()] = 11;
 
@@ -367,7 +369,11 @@ public class Eval
                         
                             // passed
                             if (((pawnPrecompBlack[fileIndex(col) - 1] | pawnPrecompBlack[fileIndex(col)] | pawnPrecompBlack[fileIndex(col) + 1]) & whiteAheadMask) == 0)
-                            { passedPawnBonus = params[Param.PASSED_PAWN.offset() + 7 - row]; }
+                            {
+                                int kingDist = Math.max(Math.abs(whiteKingLoc[0] - row), Math.abs(whiteKingLoc[1] - col));
+                                int enmyKingDist = Math.max(Math.abs(blackKingLoc[0] - row), Math.abs(blackKingLoc[1] - col));
+                                passedPawnBonus = params[Param.PASSED_PAWN.offset() + 7 - row] + (params[Param.PASSED_PAWN_KING_DIST.offset() + 7 - row] * (enmyKingDist - kingDist)); 
+                            }
                         }
                         else
                         {
@@ -382,7 +388,11 @@ public class Eval
                         
                             // passed
                             if (((pawnPrecompWhite[fileIndex(col) - 1] | pawnPrecompWhite[fileIndex(col)] | pawnPrecompWhite[fileIndex(col) + 1]) & blackAheadMask) == 0)
-                            { passedPawnBonus = params[Param.PASSED_PAWN.offset() + row]; }
+                            {
+                                int kingDist = Math.max(Math.abs(blackKingLoc[0] - row), Math.abs(blackKingLoc[1] - col));
+                                int enmyKingDist = Math.max(Math.abs(whiteKingLoc[0] - row), Math.abs(whiteKingLoc[1] - col));
+                                passedPawnBonus = params[Param.PASSED_PAWN.offset() + row] + (params[Param.PASSED_PAWN_KING_DIST.offset() + row] * (enmyKingDist - kingDist)); 
+                            }
                         }
 
                         endGameScore += term(passedPawnBonus, isWhite, EvalTerm.PASSED_PAWNS.ordinal(), GamePhase.END) * sideMulti;
