@@ -388,6 +388,8 @@ public class Bot
             }
         }
 
+        if (ttMove == Moves.NO_MOVE && maxDepth >= 4 && !pvNode) maxDepth--;
+
         // quiescence at max depth
         if (maxDepth == 0) return quiescence(board, whiteTurn, alpha, beta, ply);
 
